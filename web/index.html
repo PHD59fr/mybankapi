@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>mybankapi</title>
+<style>
+:root{--navy:#24235f;--violet:#6d5efc;--bg:#f5f6fb;--card:#fff;--ink:#1d1d2b;--mute:#6f7186;--line:#e8e9f2;--in:#0a8f7a;--out:#d64541}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:600}
+.danger{color:var(--out)}
+
+aside{background:var(--navy);color:#c9c9ee;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;font-weight:700;font-size:1.1rem;padding:0 8px}
+.brand svg{width:34px;height:34px;padding:7px;border-radius:10px;background:var(--violet)}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button{display:flex;gap:12px;align-items:center;background:none;border:0;color:inherit;padding:11px 12px;text-align:left}
+nav button:hover{background:#ffffff14;color:#fff}
+nav button[aria-current=page]{background:#fff;color:var(--navy);font-weight:600}
+aside svg,#sync svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+main{padding:22px 26px;min-width:0}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:1.4rem;margin:0;flex:1}
+h2{font-size:.9rem;font-weight:600;margin:0 0 10px}
+small,.mute{color:var(--mute)}
+#sync{display:flex;gap:8px;align-items:center}
+#message{background:#fdecec;color:#8d2320;border-radius:10px;padding:10px 14px;margin:0 0 14px}
+#chips{display:flex;gap:10px;overflow-x:auto;padding:2px;margin-bottom:16px}
+#chips button{flex:none;text-align:left;min-width:170px;padding:10px 14px}
+#chips b{display:block;font-size:1.15rem}
+#chips [aria-pressed=true]{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet)}
+
+.card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 1px 3px #1d1d2b12;min-width:0}
+#dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(280px,1.1fr);gap:16px;align-items:start}
+.blue{background:#e7f3fe}.peach{background:#fdf0e7}.teal{background:#dff1f5}.dark{background:#1b1a2b;color:#fff}
+.wide{grid-column:1/3}
+.side{grid-column:3;grid-row:1/4}
+.big{font-size:1.8rem;font-weight:700;margin:0 0 8px}
+.split{display:flex;gap:24px;flex-wrap:wrap}
+.split span{display:block;font-size:.8rem;color:var(--mute)}
+.line{display:flex;gap:12px;align-items:center;padding:9px 0}
+.line .text{flex:1;min-width:0}
+.line .text>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line b{white-space:nowrap}
+.dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#ffdfae;font-weight:700;flex:none}
+.dot.plus{background:#c4e9e2}
+.in{color:var(--in)}.out{color:var(--out)}.pending{opacity:.6}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input[type=search]{flex:1;min-width:160px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.more{margin-top:12px}
+
+#accountsView{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .text{flex:1;min-width:180px}
+.row small{display:block}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+textarea{width:100%;min-height:80px;resize:vertical}
+a{color:var(--violet);overflow-wrap:anywhere}
+#settingsView{display:grid;gap:16px;max-width:760px}
+.secret{background:#eef9f0;border-radius:12px;padding:14px;margin-bottom:8px}
+.secret code{display:block;margin:8px 0;overflow-wrap:anywhere;user-select:all}
+dialog{border:0;border-radius:16px;padding:22px;width:min(420px,92vw);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#1d1d2b88}
+dialog input:not([type=checkbox]){width:100%}
+.actions{display:flex;flex-direction:row-reverse;gap:8px;margin-top:16px}
+
+@media(max-width:1100px){
+  #dash{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side{grid-column:1/3;grid-row:auto}
+}
+@media(max-width:760px){
+  body{display:block;padding-bottom:76px}
+  aside{position:fixed;inset:auto 0 0 0;height:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+  .brand{display:none}
+  nav{flex-direction:row}
+  nav button{flex:1;flex-direction:column;gap:2px;font-size:.72rem;padding:7px 2px;justify-content:center}
+  main{padding:14px 12px}
+  #status{order:1;width:100%}
+  .filters input[type=search]{flex-basis:100%}
+  .filters input[type=date]{flex:1;min-width:0}
+  #dash,#accountsView{display:flex;flex-direction:column;align-items:stretch}
+  input,textarea,select{font-size:16px}
+  #list thead{display:none}
+  #list tbody,#list table{display:block}
+  #list tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}
+  #list td{border:0;padding:1px 4px}
+  #list.ops td:nth-child(1),#list.ops td:nth-child(2){font-size:.8rem;color:var(--mute)}
+  #list.ops td:nth-child(2){text-align:right}
+  #list.ops td:nth-child(3){overflow-wrap:anywhere}
+  #list.months td:nth-child(n+2)::before{content:attr(data-name) " ";color:var(--mute)}
+}
+</style>
+
+<aside>
+  <div class="brand"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>mybankapi</div>
+  <nav>
+    <button data-view="dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></svg>Dashboard</button>
+    <button data-view="transactions"><svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Transactions</button>
+    <button data-view="months"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></svg>Monthly</button>
+    <button data-view="accounts"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg>Accounts</button>
+    <button data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg>Settings</button>
+  </nav>
+</aside>
+
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <small id="status"></small>
+    <button id="sync" class="primary"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L4 8m0-5v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/></svg>Sync</button>
+  </header>
+  <p id="message" role="alert" hidden></p>
+  <div id="chips"></div>
+
+  <div id="dash" hidden></div>
+
+  <section id="list" class="card" hidden>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search…" aria-label="Search">
+      <input id="from" type="date" aria-label="From"><input id="to" type="date" aria-label="To">
+    </div>
+    <table><thead id="head"></thead><tbody id="body"></tbody></table>
+    <button id="more" class="more" hidden>Show more</button>
+  </section>
+
+  <div id="accountsView" hidden>
+    <section class="card">
+      <h2>Your accounts</h2>
+      <div id="managed"></div>
+    </section>
+    <section class="card">
+      <h2>Add a bank</h2>
+      <label class="field">Country code<input id="country" value="FR" maxlength="2"></label>
+      <label class="field">Bank<input id="bank" list="banks" placeholder="Start typing a name" autocomplete="off"></label>
+      <datalist id="banks"></datalist>
+      <button id="connect" class="primary">Connect</button>
+      <div id="finish" hidden>
+        <p>1. <a id="authLink" target="_blank" rel="noopener noreferrer">Open your bank's authorization page</a> and approve the access.</p>
+        <p>2. The page you land on may fail to load, this is expected. Paste its full address here:</p>
+        <textarea id="address" aria-label="Address of the final page"></textarea>
+        <button id="complete" class="primary">Finish</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="settingsView" hidden>
+    <section class="card">
+      <h2>Automatic sync</h2>
+      <label class="field">Fetch new data from the banks
+        <select id="schedule">
+          <option value="off">Off</option>
+          <option value="1m">Every minute</option>
+          <option value="10m">Every 10 minutes</option>
+          <option value="30m">Every 30 minutes</option>
+          <option value="1h">Every hour</option>
+          <option value="2h">Every 2 hours</option>
+          <option value="3h">Every 3 hours</option>
+          <option value="6h">Every 6 hours</option>
+          <option value="12h">Every 12 hours</option>
+          <option value="24h">Every 24 hours</option>
+        </select>
+      </label>
+      <small id="scheduleNote">Banks often limit background access to 4 times a day: below 6 hours, syncs may be refused.</small>
+    </section>
+
+    <section class="card">
+    <h2>API keys</h2>
+    <p class="mute">A key opens the API and this web UI, with any user name. It gives full access, including to this page.</p>
+    <div id="newKey" class="secret" hidden>
+      <b>Copy this key now, it will not be shown again.</b>
+      <code id="keyValue"></code>
+      <button id="copyKey">Copy</button>
+    </div>
+    <div id="keys"></div>
+    <div class="row">
+      <input id="keyName" class="text" maxlength="40" placeholder="Name of the new key" aria-label="Name of the new key">
+      <button id="addKey" class="primary">Create key</button>
+    </div>
+    </section>
+
+    <section class="card">
+    <h2>Web interface</h2>
+    <p class="mute">Turn this interface off and keep only the API.</p>
+    <button id="webOff" class="danger">Turn off the web interface</button>
+    </section>
+  </div>
+</main>
+
+<dialog id="dialog">
+  <form method="dialog">
+    <h2 id="dialogTitle"></h2>
+    <div id="dialogBody"></div>
+    <!-- Confirm comes first, so that the Enter key picks it. -->
+    <div class="actions">
+      <button id="dialogOk" value="ok"></button>
+      <button value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const TITLES = {dashboard: "Dashboard", transactions: "Transactions", months: "Monthly totals", accounts: "Accounts", settings: "Settings"};
+let view = "dashboard", account = "", limit = 100, request = 0, labels = {};
+
+// textContent only: labels come from banks.
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+const money = (v, c) => new Intl.NumberFormat("en-GB", {style: "currency", currency: c}).format(v);
+const amount = (name, v, c) => {
+  const td = el("td", money(v, c), "n " + (v < 0 ? "out" : "in"));
+  td.dataset.name = name;
+  return td;
+};
+const nameOf = key => labels[key] || key;
+const shortName = key => labels[key] || key.split(" ")[0];
+const cents = v => Math.round(v * 100) / 100;
+const sum = list => list.reduce((t, v) => t + v, 0);
+
+async function api(path, body) {
+  const r = await fetch(path, body && {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+const show = e => { $("message").textContent = e.message; $("message").hidden = false; };
+// run reports errors and keeps the button disabled while its action runs.
+const run = async (button, action) => {
+  $("message").hidden = true;
+  button.disabled = true;
+  try { await action(); } catch (e) { show(e); }
+  button.disabled = false;
+};
+
+async function chips() {
+  const list = await api("/api/accounts");
+  labels = Object.fromEntries(list.filter(a => a.label).map(a => [a.name, a.label]));
+  if (account && !list.some(a => a.name === account)) account = "";
+  const chip = (name, label, value) => {
+    const b = el("button", label);
+    if (value) b.append(el("b", value));
+    b.setAttribute("aria-pressed", account === name);
+    b.onclick = () => { account = name; limit = 100; refresh(); };
+    return b;
+  };
+  $("chips").replaceChildren(chip("", "All accounts"),
+    ...list.map(a => chip(a.name, nameOf(a.name), money(a.balance, a.currency))));
+  const last = list.map(a => a.fetched).sort().pop();
+  $("status").textContent = last ? "Updated " + new Date(last).toLocaleString("en-GB") : "";
+  return list;
+}
+
+// Highcharts is only downloaded by the dashboard. The version is pinned and its
+// hash checked, as the script can read everything on the page.
+let library;
+function highcharts() {
+  return library ||= new Promise((resolve, reject) => {
+    const script = el("script");
+    script.src = "https://cdn.jsdelivr.net/npm/highcharts@12.6.2/highcharts.js";
+    script.integrity = "sha384-/HGbdmoSlRtfmBzDcqYxyT86040gFFFalhmj92Fry1SKkiqwdovRrxxfj4Fb1isO";
+    script.crossOrigin = "anonymous";
+    script.referrerPolicy = "no-referrer";
+    script.onload = resolve;
+    script.onerror = () => { library = null; reject(new Error("Highcharts could not be loaded, charts are hidden")); };
+    document.head.append(script);
+  });
+}
+
+function card(title, cls, ...children) {
+  const c = el("section", undefined, "card " + cls);
+  c.append(el("h2", title), ...children);
+  return c;
+}
+
+async function dashboard(list) {
+  const current = ++request;
+  const q = new URLSearchParams({account});
+  const [monthly, recent, status] = await Promise.all([
+    api("/api/monthly?" + q), api("/api/operations?limit=8&" + q), api("/api/status")]);
+  const mine = list.filter(a => !account || a.name === account);
+  // Totals are never mixed between currencies: the first account sets the main one.
+  const currency = mine.length ? mine[0].currency : "EUR";
+  const history = monthly.filter(m => m.currency === currency).slice(0, 6).reverse();
+  const last = history[history.length - 1];
+  let spent = [];
+  if (last) {
+    const p = new URLSearchParams({account, from: last.month + "-01", to: last.month + "-31", limit: 10000});
+    spent = (await api("/api/operations?" + p)).items.filter(o => o.amount < 0 && o.currency === currency);
+  }
+  if (current !== request || view !== "dashboard") return;
+
+  const totals = {};
+  for (const a of mine) totals[a.currency] = (totals[a.currency] || 0) + a.balance;
+  const balance = card("Total balance", "blue",
+    ...Object.entries(totals).map(([c, v]) => el("p", money(v, c), "big")));
+  if (!mine.length) balance.append(el("p", "No data yet: add a bank in Accounts, then sync."));
+  if (last) {
+    const split = el("div", undefined, "split");
+    for (const [name, value, cls] of [["In " + last.month, last.in, "in"], ["Out " + last.month, -last.out, "out"]]) {
+      const part = el("div");
+      part.append(el("span", name), el("b", money(value, currency), cls));
+      split.append(part);
+    }
+    balance.append(split);
+  }
+
+  const netBox = el("div"), statsBox = el("div"), spendingBox = el("div");
+  const feed = card("Latest transactions", "side", ...recent.items.map(o => {
+    const line = el("div", undefined, "line"), text = el("div", undefined, "text");
+    text.append(el("span", o.label), el("small", o.date + " · " + shortName(o.account)));
+    line.append(el("span", (o.label || "?").trim().charAt(0).toUpperCase(), "dot" + (o.amount < 0 ? "" : " plus")),
+      text, el("b", money(o.amount, o.currency), o.amount < 0 ? "" : "in"));
+    return line;
+  }));
+  const banks = card("Bank authorizations", "dark", ...Object.entries(status.valid_until).map(([name, until]) => {
+    const days = Math.floor((new Date(until) - Date.now()) / 86400000);
+    return el("p", name + ": " + (days < 0 ? "expired" : days + " days left"));
+  }));
+  $("dash").replaceChildren(balance, card("Net by month", "blue", netBox), feed,
+    card("Money in and out", "peach wide", statsBox),
+    card("Spending" + (last ? " in " + last.month : ""), "teal", spendingBox), banks);
+
+  // Charts are drawn once their boxes are on the page, to get their width.
+  await highcharts();
+  if (current !== request) return;
+  const base = {title: {text: null}, accessibility: {enabled: false},
+    tooltip: {valueDecimals: 2, valueSuffix: " " + currency}};
+  const columns = (box, height, series) => Highcharts.chart(box, {
+    ...base, chart: {type: "column", height, backgroundColor: "transparent"},
+    xAxis: {categories: history.map(m => m.month)}, yAxis: {title: {text: null}},
+    legend: {enabled: series.length > 1}, plotOptions: {column: {borderRadius: 4}}, series});
+  columns(netBox, 180, [{name: "Net", color: "#168ae6", negativeColor: "#d64541",
+    data: history.map(m => cents(m.in + m.out))}]);
+  columns(statsBox, 270, [{name: "In", color: "#168ae6", data: history.map(m => cents(m.in))},
+    {name: "Out", color: "#f0975f", data: history.map(m => cents(-m.out))}]);
+
+  const byLabel = new Map();
+  for (const o of spent) byLabel.set(o.label, (byLabel.get(o.label) || 0) - o.amount);
+  const ranked = [...byLabel].sort((a, b) => b[1] - a[1]);
+  // Highcharts reads markup in names, and labels come from banks: strip it.
+  const top = ranked.slice(0, 5).map(([label, value]) => ({name: label.replace(/[<>&]/g, " ").slice(0, 28), y: cents(value)}));
+  if (ranked.length > 5) top.push({name: "Other", y: cents(sum(ranked.slice(5).map(r => r[1])))});
+  Highcharts.chart(spendingBox, {
+    ...base, chart: {type: "pie", height: 300, backgroundColor: "transparent"},
+    plotOptions: {pie: {innerSize: "62%", showInLegend: true, dataLabels: {enabled: false}}},
+    legend: {labelFormat: "{name} ({percentage:.0f}%)"},
+    series: [{name: "Spent", data: top}]});
+}
+
+function row(tag, cells) {
+  const tr = el("tr");
+  tr.append(...cells.map(c => typeof c === "string" ? el(tag, c) : c));
+  return tr;
+}
+
+async function table() {
+  const current = ++request, months = view === "months";
+  const p = new URLSearchParams({account, q: $("q").value, from: $("from").value, to: $("to").value, limit});
+  const data = await api((months ? "/api/monthly?" : "/api/operations?") + p);
+  if (current !== request) return; // a newer search has been sent
+  $("list").classList.toggle("ops", !months);
+  $("list").classList.toggle("months", months);
+  if (months) {
+    $("head").replaceChildren(row("th", ["Month", el("th", "In", "n"), el("th", "Out", "n"), el("th", "Net", "n")]));
+    $("body").replaceChildren(...data.map(m => row("td", [m.month, amount("In", m.in, m.currency),
+      amount("Out", m.out, m.currency), amount("Net", m.in + m.out, m.currency)])));
+    $("more").hidden = true;
+    return;
+  }
+  $("head").replaceChildren(row("th", ["Date", "Account", "Label", el("th", "Amount", "n")]));
+  $("body").replaceChildren(...data.items.map(o => {
+    const tr = row("td", [o.date, shortName(o.account), o.label, amount("Amount", o.amount, o.currency)]);
+    if (o.status !== "BOOK") tr.className = "pending";
+    return tr;
+  }));
+  $("more").hidden = data.items.length >= Math.min(data.total, 10000);
+}
+
+// ask opens the dialog and resolves to true when confirmed.
+function ask(title, ok, cls, ...content) {
+  $("dialogTitle").textContent = title;
+  $("dialogBody").replaceChildren(...content);
+  $("dialogOk").textContent = ok;
+  $("dialogOk").className = cls;
+  $("dialog").returnValue = "";
+  $("dialog").showModal();
+  return new Promise(resolve => $("dialog").addEventListener("close",
+    () => resolve($("dialog").returnValue === "ok"), {once: true}));
+}
+
+async function managed() {
+  const list = await api("/api/settings/accounts");
+  if (!list.length) return $("managed").replaceChildren(el("p", "No account yet: add a bank.", "mute"));
+  $("managed").replaceChildren(...list.map(a => {
+    const line = el("div", undefined, "row"), text = el("div", undefined, "text");
+    const state = !a.linked ? "Removed, history kept"
+      : new Date(a.valid_until) < Date.now() ? "Authorization expired"
+      : "Authorized until " + new Date(a.valid_until).toLocaleDateString("en-GB");
+    text.append(el("b", a.label || a.account), el("small", (a.label ? a.account + " · " : "") + state));
+
+    const rename = el("button", "Rename");
+    rename.onclick = () => run(rename, async () => {
+      const input = el("input");
+      input.value = a.label;
+      input.maxLength = 40;
+      input.placeholder = a.account;
+      input.setAttribute("aria-label", "Name");
+      if (!await ask("Rename account", "Save", "primary", input, el("small", "Leave empty for the default name."))) return;
+      await api("/api/settings/rename", {account: a.account, label: input.value});
+      await refresh();
+    });
+
+    const remove = el("button", a.linked ? "Remove" : "Delete history", "danger");
+    remove.onclick = () => run(remove, async () => {
+      const content = [el("p", a.label || a.account)];
+      const check = el("input");
+      check.type = "checkbox";
+      check.checked = !a.linked;
+      if (a.linked) {
+        const option = el("label");
+        option.append(check, " Also delete its stored history");
+        content.push(option);
+      }
+      content.push(el("p", "Deleted history cannot be restored: banks often give only the last 90 days again.", "mute"));
+      if (!await ask(a.linked ? "Remove account?" : "Delete history?", "Confirm", "danger", ...content)) return;
+      await api("/api/settings/remove", {account: a.account, history: check.checked});
+      await refresh();
+    });
+
+    line.append(text);
+    if (a.linked) {
+      const renew = el("button", "Renew");
+      renew.onclick = () => {
+        $("bank").value = a.bank;
+        $("bank").scrollIntoView({behavior: "smooth", block: "center"});
+        $("connect").focus({preventScroll: true});
+      };
+      line.append(renew);
+    }
+    line.append(rename, remove);
+    return line;
+  }));
+}
+
+async function schedule() {
+  const {minutes: m} = await api("/api/settings/schedule");
+  const value = !m ? "off" : m % 60 ? m + "m" : m / 60 + "h";
+  // An interval set by the environment may not be one of the choices.
+  if (![...$("schedule").options].some(o => o.value === value)) $("schedule").add(new Option("Every " + value, value));
+  $("schedule").value = value;
+}
+
+// reveal shows a key once, right after it was created.
+function reveal(key) {
+  $("keyValue").textContent = key;
+  $("copyKey").textContent = "Copy";
+  $("newKey").hidden = false;
+}
+
+async function keys() {
+  const list = await api("/api/settings/keys");
+  $("keys").replaceChildren(...list.map(k => {
+    const line = el("div", undefined, "row"), text = el("div", undefined, "text");
+    text.append(el("b", k.name + (k.current ? " (in use)" : "")),
+      el("small", "Created on " + new Date(k.created).toLocaleDateString("en-GB")));
+    const renew = el("button", "Regenerate"), remove = el("button", "Delete", "danger");
+    // Changing the key in use signs this browser out.
+    const warning = k.current ? "You are signed in with this key: your browser will ask for another one." : "Scripts using it will stop working.";
+    renew.onclick = () => run(renew, async () => {
+      if (!await ask("Regenerate key?", "Regenerate", "danger", el("p", k.name), el("p", warning, "mute"))) return;
+      reveal((await api("/api/settings/keys/regenerate", {id: k.id})).key);
+      // With the key in use, reloading the list would ask to sign in and hide the new one.
+      if (!k.current) await keys();
+    });
+    remove.disabled = list.length === 1;
+    remove.onclick = () => run(remove, async () => {
+      if (!await ask("Delete key?", "Delete", "danger", el("p", k.name), el("p", warning, "mute"))) return;
+      await api("/api/settings/keys/delete", {id: k.id});
+      if (k.current) location.reload(); else await keys();
+    });
+    line.append(text, renew, remove);
+    return line;
+  }));
+}
+$("addKey").onclick = () => run($("addKey"), async () => {
+  reveal((await api("/api/settings/keys", {name: $("keyName").value})).key);
+  $("keyName").value = "";
+  await keys();
+});
+$("copyKey").onclick = () => navigator.clipboard.writeText($("keyValue").textContent)
+  .then(() => { $("copyKey").textContent = "Copied"; }, show);
+
+// commands tells how to get the web interface back, which only a command can do.
+function commands() {
+  return [["With Docker", "docker exec mybankapi /mybankapi web on"],
+    ["With Docker Compose", "docker compose exec mybankapi /mybankapi web on"],
+    ["With the program", "./mybankapi web on"]].map(([title, command]) => {
+    const block = el("div", title, "secret");
+    block.append(el("code", command));
+    return block;
+  });
+}
+$("webOff").onclick = () => run($("webOff"), async () => {
+  if (!await ask("Turn off the web interface?", "Turn off", "danger",
+    el("p", "The API keeps working. This page and account and key management will stop. To turn it on again, run:"),
+    ...commands())) return;
+  await api("/api/settings/web/off", {});
+  document.querySelector("aside").remove();
+  document.body.style.display = "block";
+  const box = card("The web interface is off", "", el("p", "The API keeps working. To turn the interface on again, run:"), ...commands());
+  document.querySelector("main").replaceChildren(box);
+});
+
+$("schedule").onchange = () => run($("schedule"), () => api("/api/settings/schedule", {interval: $("schedule").value}));
+
+async function loadBanks() {
+  const country = $("country").value.trim().toUpperCase();
+  if (country.length !== 2) return;
+  const names = await api("/api/settings/banks?" + new URLSearchParams({country}));
+  $("banks").replaceChildren(...names.map(n => { const o = el("option"); o.value = n; return o; }));
+}
+$("country").onchange = () => loadBanks().catch(show);
+$("bank").onfocus = () => { if (!$("banks").children.length) loadBanks().catch(show); };
+$("connect").onclick = () => run($("connect"), async () => {
+  const {url} = await api("/api/settings/link", {name: $("bank").value.trim(), country: $("country").value.trim()});
+  if (!url.startsWith("https://")) throw new Error("unexpected authorization address");
+  $("authLink").href = url;
+  $("finish").hidden = false;
+});
+$("complete").onclick = () => run($("complete"), async () => {
+  await api("/api/settings/link/finish", {address: $("address").value});
+  $("finish").hidden = true;
+  $("address").value = "";
+  // Banks only give the full history shortly after the authorization.
+  try { await sync(); } finally { await refresh(); }
+});
+
+async function refresh() {
+  try {
+    if (view === "settings") return await Promise.all([schedule(), keys()]);
+    const list = await chips();
+    if (view === "dashboard") await dashboard(list);
+    else if (view === "accounts") await managed();
+    else await table();
+  } catch (e) { show(e); }
+}
+
+async function sync() {
+  $("status").textContent = "Syncing…";
+  await api("/api/sync", {});
+}
+$("sync").onclick = () => run($("sync"), async () => {
+  try { await sync(); } finally { await refresh(); }
+});
+
+function go(name) {
+  view = TITLES[name] ? name : "dashboard";
+  $("message").hidden = true;
+  $("title").textContent = TITLES[view];
+  for (const b of document.querySelectorAll("nav button")) {
+    if (b.dataset.view === view) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  }
+  $("dash").hidden = view !== "dashboard";
+  $("list").hidden = view !== "transactions" && view !== "months";
+  $("accountsView").hidden = view !== "accounts";
+  $("settingsView").hidden = view !== "settings";
+  $("newKey").hidden = true;
+  $("keyValue").textContent = "";
+  $("chips").hidden = view === "accounts" || view === "settings";
+  $("sync").hidden = $("status").hidden = view === "settings";
+  refresh();
+}
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => { location.hash = b.dataset.view; };
+onhashchange = () => go(location.hash.slice(1));
+for (const id of ["q", "from", "to"]) $(id).oninput = () => { limit = 100; table().catch(show); };
+$("more").onclick = () => { limit += 200; table().catch(show); };
+go(location.hash.slice(1));
+// Show the data of automatic syncs on a page left open.
+setInterval(() => {
+  if (!document.hidden && ["dashboard", "transactions", "months"].includes(view)) refresh();
+}, 60 * 1000);
+</script>
+</html>

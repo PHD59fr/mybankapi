@@ -1,0 +1,12 @@
+# Keys, credentials and bank data must never be committed
+*.pem
+.env
+data/
+config/
+*.db
+*.db.bak
+operations.csv
+sessions.json
+
+# Local build
+/mybankapi

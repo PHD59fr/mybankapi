@@ -1,0 +1,16 @@
+services:
+  mybankapi:
+    image: phd59fr/mybankapi:latest
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    environment:
+      API_KEY: ${API_KEY:-}
+      MYBANKAPI_SYNC_INTERVAL: ${MYBANKAPI_SYNC_INTERVAL:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/data
+      - ./config:/config
